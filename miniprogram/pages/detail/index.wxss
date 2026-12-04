@@ -1,0 +1,288 @@
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 26rpx;
+  margin-bottom: 34rpx;
+}
+
+.detail-header .cover {
+  width: 144rpx;
+  height: 216rpx;
+  border-radius: 18rpx;
+}
+
+.detail-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.detail-title {
+  margin: 14rpx 0 6rpx;
+  font-size: 53rpx;
+  font-weight: 800;
+  line-height: 1.16;
+}
+
+.detail-subtitle, .description-text {
+  color: var(--muted);
+  font-size: 27rpx;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14rpx;
+}
+
+.condition-badge {
+  display: flex;
+  height: 48rpx;
+  align-items: center;
+  gap: 6rpx;
+  padding: 0 13rpx 0 8rpx;
+  border: 1.25px solid var(--action);
+  border-radius: 24rpx;
+  font-size: 30rpx;
+  font-weight: 800;
+}
+
+.section-header .region-control {
+  height: 48rpx;
+  font-size: 30rpx;
+}
+
+.disc {
+  width: 30rpx;
+  height: 30rpx;
+}
+
+.night-blue .disc {
+  filter: brightness(1.43) saturate(.86);
+}
+
+.price-card {
+  position: relative;
+}
+
+.price-main {
+  display: flex;
+  min-height: 358rpx;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  padding: 29rpx 26rpx;
+  border-radius: 32rpx;
+  background: var(--primary);
+  color: #fff;
+}
+
+.history-background, .history-tint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.history-tint {
+  background: var(--history-tint);
+}
+
+.price-label, .price-body, .price-empty {
+  position: relative;
+}
+
+.price-label {
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: 750;
+}
+
+.price-main .price-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  margin-bottom: 18rpx;
+  font-size: 56rpx;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.wreath {
+  width: 52rpx;
+  height: 70rpx;
+}
+
+.price-body {
+  display: flex;
+  align-items: stretch;
+}
+
+.price-amount, .purchase-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.price-amount {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+}
+
+.price-main .price-amount {
+  flex: 3;
+  align-items: center;
+}
+
+.price-value {
+  white-space: nowrap;
+  font-size: 60rpx;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.currency {
+  margin-right: 4rpx;
+  font-size: .52em;
+}
+
+.price-main .price-value {
+  color: var(--highlight);
+  font-size: 148rpx;
+  font-weight: 900;
+  letter-spacing: -.06em;
+  line-height: .95;
+}
+
+.price-date {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 25rpx;
+}
+
+.price-main .price-date {
+  gap: 8rpx;
+  margin-top: 12rpx;
+  color: #fff;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.calendar {
+  width: 39rpx;
+  height: 36rpx;
+}
+
+.purchase-info {
+  justify-content: space-between;
+  gap: 6rpx;
+  margin-left: 10rpx;
+  padding-left: 10rpx;
+  border-left: 1px solid var(--line);
+  font-size: 25rpx;
+  font-weight: 700;
+}
+
+.price-main .purchase-info {
+  flex: 2;
+  gap: 9rpx;
+  padding-left: 16rpx;
+  border-left: 3rpx solid #fff;
+  font-size: 33rpx;
+}
+
+.purchase-item {
+  display: flex;
+  align-items: center;
+  gap: .36em;
+  white-space: nowrap;
+}
+
+.shop-icon {
+  flex: none;
+  width: 1.65em;
+  height: 1.1em;
+  border-radius: .13em;
+}
+
+.shop-icon.pinduoduo {
+  padding: .13em .18em;
+  background: #ed1025;
+}
+
+.offer-art {
+  display: block;
+  width: 100%;
+}
+
+.offer-label {
+  align-self: stretch;
+  padding: 2rpx 5rpx;
+  border: 1px solid currentColor;
+  border-radius: 9rpx;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.price-ranges {
+  display: flex;
+  align-items: stretch;
+  gap: 14rpx;
+  margin-top: 14rpx;
+}
+
+.price-range {
+  flex: 1;
+  min-width: 0;
+  padding: 15rpx 12rpx;
+  border: 1px solid var(--line);
+  border-radius: 23rpx;
+  background: var(--surface);
+}
+
+.price-range .price-body {
+  margin-top: 11rpx;
+}
+
+.price-range .price-amount {
+  align-items: center;
+  padding: 0 8rpx;
+}
+
+.price-range .purchase-info {
+  flex: none;
+  margin-left: 0;
+}
+
+.price-empty {
+  margin-top: 13rpx;
+  color: var(--muted);
+  font-size: 23rpx;
+  text-align: center;
+}
+
+.price-main .price-empty {
+  color: #fff;
+  font-size: 28rpx;
+}
+
+.description {
+  margin-top: 34rpx;
+}
+
+.description-title {
+  font-size: 35rpx;
+  font-weight: 700;
+}
+
+.description-text {
+  margin-top: 10rpx;
+  line-height: 1.65;
+  font-size: 33rpx;
+}

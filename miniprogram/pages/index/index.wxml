@@ -1,29 +1,48 @@
-<!--index.wxml-->
-<view class="container">
-  <view class="title">快速了解云开发</view>
-  <view class="top_tip">免鉴权接口调用 免部署后台 高并发</view>
-  <view class="power" wx:key="title" wx:for="{{powerList}}" wx:for-item="power">
-    <view class="power_info" data-index="{{index}}" data-type="{{ power.type }}" bindtap="onClickPowerInfo">
-      <view class="power_info_text">
-        <view class="power_info_text_title">
-          {{power.title}}
-          <view class="power_info_text_tag" wx:if="{{power.tag}}">{{power.tag}}</view>
-        </view>
-        <view class="power_info_text_tip">{{power.tip}}</view>
-      </view>
-      <image wx:if="{{!power.showItem && power.item.length}}" class="power_info_more" src="../../images/arrow.svg"></image>
-      <image wx:if="{{power.showItem && power.item.length}}" class="power_info_less" src="../../images/arrow.svg"></image>
-      <image wx:if="{{!power.item.length}}" class="power_item_icon" src="../../images/arrow.svg"></image>
+<view class="page {{theme}}">
+  <image class="hero" src="/asset/front/hero-{{theme}}.jpg" mode="widthFix"
+    aria-label="全新未拆封，实体游戏史低查询，PS5和PS4，魔王岛" />
+
+  <view class="search-box">
+    <view class="search-icon" aria-hidden="true"></view>
+    <view class="search-field">
+      <input class="search-input" type="text" value="{{query}}" placeholder="输入游戏名"
+        placeholder-class="search-placeholder" aria-label="搜索游戏" bindinput="updateQuery" confirm-type="search" />
     </view>
-    <view wx:if="{{power.showItem}}">
-      <view wx:key="title" wx:for="{{power.item}}">
-        <view class="line"></view>
-        <view class="power_item" bindtap="jumpPage" data-type="{{ item.type }}" data-page="{{item.page}}">
-          <view class="power_item_title">{{item.title}}</view>
-          <image class="power_item_icon" src="../../images/arrow.svg"></image>
-        </view>
-      </view>
+    <button wx:if="{{query}}" class="clear-button" aria-label="清空搜索" bindtap="clearQuery">×</button>
+    <picker range="{{regions}}" range-key="name" value="{{regionIndex}}" bindchange="changeRegion" aria-label="搜索地区">
+      <view class="region-control">{{regions[regionIndex].name}}<view class="picker-arrow"></view></view>
+    </picker>
+  </view>
+
+  <view class="quick-row">
+    <button wx:for="{{examples}}" wx:key="*this" class="quick-button"
+      data-word="{{item}}" bindtap="selectExample">{{item}}</button>
+    <view class="quick-actions">
+      <checkbox-group bindchange="changeCovers">
+        <label class="cover-toggle"><checkbox value="cover" checked="{{showCovers}}" color="#0063b5"
+          aria-label="显示封面" /><text>图</text></label>
+      </checkbox-group>
+      <button class="theme-button" bindtap="toggleTheme" aria-label="切换配色">
+        <view class="theme-icon" aria-hidden="true"></view>
+      </button>
     </view>
   </view>
-  <cloud-tip-modal showTipProps="{{showTip}}" title="{{title}}" content="{{content}}"></cloud-tip-modal>
+
+  <view wx:if="{{status === 'loading'}}" class="notice">正在查找游戏…</view>
+  <view wx:elif="{{status === 'empty'}}" class="notice">没有匹配的游戏</view>
+  <view wx:elif="{{status === 'error'}}" class="notice">
+    <text>搜索暂时失败</text><button class="retry" bindtap="retrySearch">重试</button>
+  </view>
+  <view wx:else class="results">
+    <button wx:for="{{games}}" wx:key="id" class="game-row {{item.id === selectedId ? 'selected' : ''}}"
+      data-id="{{item.id}}" bindtap="openGame">
+      <image wx:if="{{showCovers}}" class="cover" src="{{item.cover}}" mode="aspectFill" aria-hidden="true" />
+      <view class="game-name">
+        <text class="game-title">{{item.title}}</text>
+        <text class="game-subtitle">{{item.englishTitle}}</text>
+      </view>
+      <text class="platform {{item.platform === 'PS5' ? 'ps5' : ''}}">{{item.platform}}</text>
+      <view class="chevron" aria-hidden="true"></view>
+    </button>
+  </view>
 </view>

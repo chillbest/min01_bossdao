@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="zh-CN" data-palette="island-blue">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>魔王岛 · 视觉预览</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #fff;
+    --on-primary: #fff;
+    --action: var(--primary);
+    --selected: color-mix(in srgb, var(--action) 9%, var(--surface));
+    --selected-line: color-mix(in srgb, var(--action) 50%, var(--line));
+    --neutral-tag: color-mix(in srgb, var(--muted) 12%, var(--surface));
+    --accent-tag: color-mix(in srgb, var(--action) 13%, var(--surface));
+    --panel-secondary: color-mix(in srgb, var(--on-primary) 88%, var(--primary));
+    --shadow: color-mix(in srgb, var(--ink) 8%, transparent);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+  }
+
+  [data-palette="island-blue"] {
+    --canvas: #eff8ff;
+    --paper: #f8fcff;
+    --ink: #102c42;
+    --muted: #425d73;
+    --line: #cbdceb;
+    --primary: #0063b5;
+    --highlight: #c5fc02;
+    --history-tint: linear-gradient(145deg, #117dcbd9, color-mix(in srgb, var(--primary) 82%, transparent) 58%, #0873bfd1);
+    --history-price: var(--highlight);
+  }
+  [data-palette="night-blue"] {
+    color-scheme: dark;
+    --canvas: #101a37;
+    --paper: #182340;
+    --surface: #1e2c4d;
+    --ink: #e9f4ff;
+    --muted: #abbdd6;
+    --line: #40547a;
+    --primary: #233176;
+    --highlight: #6de6ff;
+    --action: #6de6ff;
+    --shadow: #0004;
+    --history-tint: linear-gradient(145deg, #3a4f98db, color-mix(in srgb, var(--primary) 86%, transparent) 58%, #2c408ad9);
+    --history-price: #6de6ff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--canvas); }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 3px;
+  }
+  [hidden] { display: none !important; }
+
+  .preview { width: min(100% - 40px, 892px); margin: 32px auto 44px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .brand { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.05em; }
+  .toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .brand { flex-shrink: 0; }
+  .cover-control { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; cursor: pointer; }
+  .cover-control input { width: 16px; height: 16px; margin: 0; accent-color: var(--action); }
+  .palette-picker { position: relative; z-index: 2; }
+  .palette-button {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 13px;
+    list-style: none;
+    white-space: nowrap;
+  }
+  .palette-button::-webkit-details-marker { display: none; }
+  .palette-button:hover, .palette-picker[open] .palette-button { border-color: var(--selected-line); }
+  .palette-button:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+  .palette-icon { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 50%, var(--highlight) 50%); }
+  .palette-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    display: grid;
+    width: min(204px, calc(100vw - 28px));
+    gap: 2px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 8px 24px var(--shadow);
+  }
+  .palette-option {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 7px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    font-size: 13px;
+  }
+  .palette-option:hover, .palette-option[aria-pressed="true"] { background: var(--selected); }
+  .palette-option[aria-pressed="true"] { font-weight: 700; }
+  .palette-swatches { display: flex; gap: 3px; }
+  .palette-swatches i { width: 11px; height: 11px; border: 1px solid #0003; border-radius: 50%; }
+  .palette-swatches i:nth-child(1) { background: var(--canvas); }
+  .palette-swatches i:nth-child(2) { background: var(--primary); }
+  .palette-swatches i:nth-child(3) { background: var(--highlight); }
+  .screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  .screen {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--paper);
+    box-shadow: 0 6px 22px var(--shadow);
+  }
+
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 22px;
+    border-radius: 19px;
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .hero-select { min-height: 32px; max-width: 140px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 13px; }
+  .hero.hero--finished {
+    aspect-ratio: 1668 / 860;
+    padding: 0;
+    border-radius: 5.5% / 10.6%;
+    background: var(--primary);
+  }
+  .hero.hero--finished > :not(.hero-finished) { display: none; }
+  .hero-finished {
+    position: absolute;
+    top: -3.26%;
+    left: -1.32%;
+    display: block;
+    width: 102.76%;
+    height: 106.74%;
+    max-width: none;
+  }
+  .hero-island {
+    position: absolute;
+    inset: 4% 2% auto auto;
+    width: 43%;
+    height: 92%;
+    object-fit: contain;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .hero-island[data-hero="sketch-02-low"] {
+    inset: 2% 0 auto auto;
+    width: 52%;
+    height: 96%;
+  }
+  @media (max-width: 399px) {
+    .hero-island[data-hero="sketch-02-low"] { width: 48%; }
+  }
+  .hero p { margin: 0; font-size: 13px; color: var(--panel-secondary); }
+  .hero h2 { margin: 12px 0 14px; font-size: clamp(33px, 6vw, 43px); line-height: 1.06; letter-spacing: -.06em; }
+  .hero h2 span { display: block; color: var(--highlight); }
+  .hero .hero-platforms {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 6px;
+    max-inline-size: 56%;
+    color: var(--on-primary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .035em;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-top: 15px;
+    padding: 0 12px 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surface);
+  }
+  .search-box:focus-within { border-color: var(--action); }
+  .search-icon { position: relative; flex: 0 0 14px; width: 14px; height: 14px; border: 2px solid var(--action); border-radius: 50%; }
+  .search-icon::after { position: absolute; left: 10px; top: 10px; width: 7px; height: 2px; border-radius: 1px; background: var(--action); transform: rotate(45deg); content: ""; }
+  .search-box input { width: 100%; min-width: 0; height: 49px; padding: 0 0 0 3px; border: 0; background: transparent; color: var(--ink); }
+  .search-box input:focus-visible { outline: none; }
+  .search-box input::placeholder { color: var(--muted); }
+  .search-box input::-webkit-search-cancel-button { display: none; }
+  .clear-button { width: 32px; height: 36px; flex: 0 0 32px; border: 0; background: transparent; color: var(--muted); font-size: 22px; }
+  .region-select {
+    flex: none;
+    padding: 5px 3px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 11px;
+  }
+  .search-box .region-select { margin-inline-end: 5px; }
+  .section-header .region-select { align-self: stretch; margin-inline-start: auto; padding-block: 0; font-size: var(--condition-size); }
+  .examples { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 19px; }
+  .example { min-height: 32px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--muted); font-size: 12px; }
+  .example:hover { border-color: var(--action); color: var(--action); }
+
+  .section-header { --condition-size: clamp(10.24px, 2.88vw, 14.72px); display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+  .description h2 { margin: 0; font-size: 15px; }
+  .condition-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .36em;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    padding: .12em .58em .12em .38em;
+    border: 1.28px solid var(--action);
+    border-radius: 999px;
+    color: var(--ink);
+    font-size: var(--condition-size);
+    font-weight: 900;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .condition-badge img { display: block; width: 1.45em; height: 1.45em; flex: none; }
+  [data-palette="night-blue"] .condition-badge img { filter: brightness(1.43) saturate(.86); }
+  .results { display: grid; gap: 7px; }
+  .game-row {
+    display: flex;
+    width: 100%;
+    min-height: 61px;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 11px 7px 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    text-align: left;
+  }
+  .game-row:hover, .game-row[aria-current="true"] { border-color: var(--selected-line); background: var(--selected); }
+  .game-name { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+  .game-name strong { display: block; margin-bottom: 2px; font-size: 15px; line-height: 1.3; }
+  .game-name span { display: block; color: var(--muted); font-size: 12px; }
+  .platform { flex: none; padding: 3px 7px; border-radius: 5px; background: var(--neutral-tag); color: var(--muted); font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .platform[data-platform="PS5"] { background: var(--accent-tag); color: var(--action); }
+  .chevron { width: 6px; height: 6px; flex: 0 0 6px; margin-right: 2px; border-right: 1.5px solid var(--muted); border-top: 1.5px solid var(--muted); transform: rotate(45deg); }
+  .empty { margin: 0; padding: 20px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--muted); text-align: center; font-size: 14px; }
+
+  .cover {
+    display: block;
+    width: 35px;
+    flex: none;
+    aspect-ratio: 2 / 3;
+    border-radius: 5px;
+    background: var(--line) var(--cover-sheet) 0 0 / 200% 200% no-repeat;
+  }
+  .cover[data-quadrant="top-right"] { background-position: 100% 0; }
+  .cover[data-quadrant="bottom-left"] { background-position: 0 100%; }
+  .cover[data-quadrant="bottom-right"] { background-position: 100% 100%; }
+  .hide-covers .cover { display: none; }
+
+  .back { display: none; margin: 0 0 14px; padding: 5px 0; border: 0; background: transparent; color: var(--action); font-size: 14px; }
+  .detail-header { display: flex; align-items: center; gap: 15px; margin-bottom: 19px; }
+  .detail-header .cover { width: 81px; border-radius: 9px; }
+  .detail-header h2 { margin: 7px 0 3px; font-size: clamp(23px, 5.5vw, 31px); line-height: 1.16; letter-spacing: -.04em; overflow-wrap: anywhere; }
+  .detail-header p { margin: 0; color: var(--muted); font-size: 14px; }
+  .price-main {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    aspect-ratio: 1640 / 904;
+    padding: 5.5% 3% 6.5% 7%;
+    border-radius: 5% / 8%;
+    color: #fff;
+    background: var(--history-tint, linear-gradient(transparent, transparent)),
+      #06448d url("asset/background.png") center / 100% 100% no-repeat;
+  }
+  .price-label, .price-date, .price-empty { display: block; font-size: 13px; }
+  .price-main .price-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .2em;
+    margin: 0 4.4% 3%;
+    color: #fff;
+    font-size: 9.5cqi;
+    font-weight: 950;
+    font-style: italic;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .price-wreath { display: block; width: .94em; height: 1.35em; object-fit: contain; }
+  .price-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px; }
+  .price-main .price-body { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; gap: 3%; }
+  .price-value { display: block; margin: 4px 0 2px; font-size: 27px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.04em; line-height: 1.1; white-space: nowrap; }
+  .price-value small { margin-right: 3px; font-size: .5em; }
+  .price-main .price-amount { display: grid; justify-items: center; align-content: center; }
+  .price-main .price-value { margin: 0; color: var(--history-price, #f4ff00); font-size: 27cqi; font-weight: 950; line-height: .92; }
+  .price-main .price-value small { font-size: .59em; }
+  .price-main .price-date {
+    display: flex;
+    align-items: center;
+    gap: .27em;
+    margin-top: .35em;
+    justify-content: center;
+    color: #fff;
+    font-size: 6.25cqi;
+    font-weight: 750;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .price-calendar { display: block; width: 1.18em; height: 1.1em; object-fit: contain; }
+  .purchase-info {
+    display: grid;
+    align-content: space-between;
+    justify-items: start;
+    gap: 3px;
+    padding-inline-start: 5px;
+    border-inline-start: 1px solid var(--line);
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .price-main .purchase-info {
+    gap: 1.4cqi;
+    padding-inline-start: 6%;
+    border-inline-start: max(1px, .55cqi) solid #fff;
+    font-size: 6.1cqi;
+    line-height: 1.2;
+  }
+  .purchase-info__item { display: flex; align-items: center; gap: .36em; white-space: nowrap; }
+  .purchase-info__icon { display: block; flex: none; width: 1.65em; height: 1.1em; object-fit: fill; }
+  .purchase-info__icon--pinduoduo { padding: .15em .23em; border-radius: .18em; background: #ed1025; object-fit: contain; }
+  .price-main .purchase-info__item { margin-inline-start: .38em; }
+  .price-main .purchase-info__icon { width: 1.875em; height: 1.25em; }
+  .price-offer-art { display: block; width: 100%; height: auto; }
+  .price-offer {
+    display: inline-block;
+    width: max-content;
+    padding: .16em .32em;
+    border: 1px solid currentColor;
+    border-radius: .55em;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .price-date, .price-empty { color: var(--muted); }
+  .price-main .price-empty { color: #fff; text-align: center; }
+  .price-ranges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .price-range { padding: 9px 6px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); container-type: inline-size; }
+  .price-range .price-label, .price-range .price-empty { text-align: center; }
+  .price-range .price-body {
+    --divider-space: clamp(6px, 6cqi, 12px);
+    align-items: stretch; gap: var(--divider-space); margin: 7px auto 0; width: fit-content; max-width: 100%; }
+  .price-range .price-amount { display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+  .price-range .price-value { margin: 0; font-size: clamp(17px, 19cqi, 27px); }
+  .price-range .price-date { font-size: clamp(8px, 8cqi, 11px); white-space: nowrap; }
+  .price-range .purchase-info { padding-inline-start: var(--divider-space); font-size: clamp(8px, 7cqi, 11px); }
+  @container (max-width: 120px) {
+    .price-range .price-value { font-size: clamp(16px, 17cqi, 21px); }
+    .price-range .price-date { font-size: 8px; }
+    .price-range .purchase-info { font-size: 8px; }
+  }
+  .description { margin-top: 17px; }
+  .description p { margin: 5px 0 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+
+  @media (min-width: 740px) {
+    .screen {
+      block-size: clamp(540px, calc(100dvh - 110px), 760px);
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      scrollbar-gutter: stable;
+    }
+  }
+
+  @media (max-width: 739px) {
+    .preview { max-width: 452px; width: min(100% - 20px, 452px); margin: 14px auto 25px; }
+    .toolbar { padding-inline: 4px; margin-bottom: 10px; }
+    .screens { display: block; }
+    .screen { padding: 14px; border-radius: 18px; }
+    .preview[data-view="search"] .detail-screen,
+    .preview[data-view="detail"] .search-screen { display: none; }
+    .back { display: block; }
+  }
+</style>
+
+<main class="preview" id="bossdao-preview" data-view="search">
+  <header class="toolbar">
+    <h1 class="brand">魔王岛</h1>
+    <div class="toolbar-actions">
+      <label class="cover-control"><input id="cover-toggle" type="checkbox" checked>显示封面</label>
+      <select class="hero-select" id="hero-select" aria-label="选择头图" autocomplete="off"><option value="finished" selected>头图：成品横幅</option><option value="sketch-02">头图：02号</option><option value="sketch-02-low">头图：02号·低视角</option><option value="footprint">头图：脚印浮空岛</option><option value="path">头图：小路浮空岛</option></select>
+      <details class="palette-picker" id="palette-picker">
+        <summary class="palette-button"><span class="palette-icon" aria-hidden="true"></span>配色</summary>
+        <div class="palette-options" id="palette-options" role="group" aria-label="配色方案"></div>
+      </details>
+    </div>
+  </header>
+
+  <div class="screens">
+    <section class="screen search-screen" aria-label="游戏搜索">
+      <header class="hero hero--finished" id="home-hero">
+        <img class="hero-finished" data-hero="finished" alt="全新未拆封，实体游戏史低查询，PS5和PS4，魔王岛" src="asset/hero-finished.png">
+        <img class="hero-island" data-hero="sketch-02-low" hidden alt="" src="asset/hero-sketch-02-low.png">
+        <img class="hero-island" data-hero="sketch-02" hidden alt="" src="asset/hero-sketch-02.png">
+        <img class="hero-island" data-hero="path" hidden alt="" src="asset/hero-path.png">
+        <img class="hero-island" data-hero="footprint" hidden alt="" src="asset/hero-footprint.png">
+        <p>全新未拆封</p>
+        <h2>实体游戏<span>史低查询</span></h2>
+        <p class="hero-platforms">PS5 / PS4</p>
+      </header>
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="game-search" type="search" aria-label="搜索游戏" placeholder="输入游戏名" autocomplete="off">
+        <button class="clear-button" id="clear-search" type="button" aria-label="清空搜索" hidden>×</button>
+        <select class="region-select" id="search-region" aria-label="搜索地区"></select>
+      </div>
+      <div class="examples" id="search-examples" aria-label="搜索示例"></div>
+      <div class="results" id="search-results"></div>
+    </section>
+
+    <section class="screen detail-screen" aria-label="游戏详情">
+      <button class="back" id="back-to-search" type="button">‹ 返回搜索</button>
+      <article id="game-detail"></article>
+    </section>
+  </div>
+</main>
+
+<script type="application/json" id="demo-data">
+{
+  "games": [
+    {
+      "id": "ragnarok-ps5",
+      "title": "战神 诸神黄昏",
+      "englishTitle": "God of War Ragnarök",
+      "platform": "PS5",
+      "aliases": [
+        "战神5",
+        "ragnarok"
+      ],
+      "description": "奎托斯与阿特柔斯踏上横跨九界的旅程，在诸神黄昏临近之际面对各自的抉择。",
+      "prices": {
+        "history": [
+          {
+            "amount": "159",
+            "date": "2026.06.18",
+            "region": "jp"
+          },
+          {
+            "amount": "169",
+            "date": "2026.06.18",
+            "region": "hk"
+          }
+        ],
+        "week": [
+          {
+            "amount": "199",
+            "date": "2026.11.29",
+            "region": "jp"
+          },
+          {
+            "amount": "189",
+            "date": "2026.11.30",
+            "region": "hk"
+          }
+        ],
+        "month": [
+          {
+            "amount": "179",
+            "date": "2026.11.11",
+            "region": "jp"
+          },
+          {
+            "amount": "189",
+            "date": "2026.11.30",
+            "region": "hk"
+          }
+        ]
+      },
+      "quadrant": "top-left"
+    },
+    {
+      "id": "ragnarok-ps4",
+      "title": "战神 诸神黄昏",
+      "englishTitle": "God of War Ragnarök",
+      "platform": "PS4",
+      "aliases": [
+        "战神5",
+        "ragnarok"
+      ],
+      "description": "奎托斯与阿特柔斯踏上横跨九界的旅程，在诸神黄昏临近之际面对各自的抉择。",
+      "prices": {
+        "history": [
+          {
+            "amount": "129",
+            "date": "2026.06.18",
+            "region": "jp"
+          }
+        ],
+        "month": [
+          {
+            "amount": "149",
+            "date": "2026.11.11",
+            "region": "jp"
+          }
+        ]
+      },
+      "quadrant": "top-left"
+    },
+    {
+      "id": "god-of-war-ps4",
+      "title": "战神",
+      "englishTitle": "God of War",
+      "platform": "PS4",
+      "aliases": [
+        "战神4"
+      ],
+      "description": "奎托斯带着儿子阿特柔斯进入北欧诸界，在旅途中重新学习如何成为一位父亲。",
+      "prices": {
+        "history": [
+          {
+            "amount": "69",
+            "date": "2026.06.18",
+            "region": "jp"
+          }
+        ]
+      },
+      "quadrant": "top-right"
+    },
+    {
+      "id": "astro-bot-ps5",
+      "title": "宇宙机器人",
+      "englishTitle": "ASTRO BOT",
+      "platform": "PS5",
+      "aliases": [
+        "astro",
+        "小机器人"
+      ],
+      "description": "跟随阿斯特罗穿越不同星球，营救失散的机器人伙伴。",
+      "prices": {
+        "history": [
+          {
+            "amount": "189",
+            "date": "2026.06.18",
+            "region": "jp"
+          },
+          {
+            "amount": "179",
+            "date": "2026.06.18",
+            "region": "hk"
+          }
+        ],
+        "week": [
+          {
+            "amount": "219",
+            "date": "2026.11.28",
+            "region": "jp"
+          }
+        ],
+        "month": [
+          {
+            "amount": "199",
+            "date": "2026.11.11",
+            "region": "jp"
+          },
+          {
+            "amount": "209",
+            "date": "2026.11.20",
+            "region": "hk"
+          }
+        ]
+      },
+      "quadrant": "bottom-left"
+    },
+    {
+      "id": "elden-ring-ps5",
+      "title": "艾尔登法环",
+      "englishTitle": "ELDEN RING",
+      "platform": "PS5",
+      "aliases": [
+        "老头环",
+        "elden"
+      ],
+      "prices": {},
+      "quadrant": "bottom-right"
+    }
+  ],
+  "examples": [
+    "战神",
+    "宇宙机器人",
+    "艾尔登法环"
+  ]
+}
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const { games, examples } = JSON.parse(document.getElementById("demo-data").textContent);
+    const preview = document.getElementById("bossdao-preview");
+    const search = document.getElementById("game-search");
+    const toggle = document.getElementById("cover-toggle");
+    const clear = document.getElementById("clear-search");
+    const exampleList = document.getElementById("search-examples");
+    const results = document.getElementById("search-results");
+    const detail = document.getElementById("game-detail");
+    const back = document.getElementById("back-to-search");
+    const isMobile = matchMedia("(max-width: 739px)");
+    const coverImage = "asset/game-cover.jpg";
+    let selection = games[0];
+    let detailRegion = "all";
+    const searchRegion = document.getElementById("search-region");
+    const regions = { all: "全区", hk: "港版", jp: "日版" };
+
+    function regionOptions(selected) {
+      return Object.entries(regions).map(([id, name]) =>
+        '<option value="' + id + '"' + (id === selected ? ' selected' : '') + '>' + name + '</option>'
+      ).join("");
+    }
+
+    function lowestQuote(quotes = [], region) {
+      return quotes.reduce((lowest, quote) => {
+        if (region !== "all" && quote.region !== region) return lowest;
+        return !lowest || Number(quote.amount) < Number(lowest.amount) ? quote : lowest;
+      }, null);
+    }
+
+    searchRegion.innerHTML = regionOptions("all");
+
+    preview.style.setProperty("--cover-sheet", 'url("' + coverImage + '")');
+
+    const picker = document.getElementById("palette-picker");
+    const paletteOptions = document.getElementById("palette-options");
+    const paletteTrigger = picker.querySelector("summary");
+    const palettes = [["island-blue", "海岛蓝"], ["night-blue", "魔王夜蓝"]];
+    const root = document.documentElement;
+    const finishedBanner = document.querySelector('.hero-finished');
+    const fallbackBanner = finishedBanner.getAttribute("src");
+
+    function syncFinishedBanner() {
+      const paletteArt = {
+        "island-blue": "asset/hero-island-blue.png",
+        "night-blue": "asset/hero-night-blue.png"
+      }[root.dataset.palette];
+      finishedBanner.src = paletteArt || fallbackBanner;
+    }
+
+    syncFinishedBanner();
+    for (const [id, name] of palettes) {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "palette-option";
+      option.setAttribute("aria-pressed", String(root.dataset.palette === id));
+      option.innerHTML = '<span>' + name + '</span><span class="palette-swatches" data-palette="' +
+        id + '" aria-hidden="true"><i></i><i></i><i></i></span>';
+      option.addEventListener("click", () => {
+        paletteOptions.querySelector('[aria-pressed="true"]').setAttribute("aria-pressed", "false");
+        root.dataset.palette = id;
+        syncFinishedBanner();
+        option.setAttribute("aria-pressed", "true");
+        picker.open = false;
+        paletteTrigger.focus();
+      });
+      paletteOptions.append(option);
+    }
+    document.addEventListener("click", event => {
+      if (picker.open && !picker.contains(event.target)) picker.open = false;
+    });
+    picker.addEventListener("keydown", event => {
+      if (event.key === "Escape" && picker.open) {
+        picker.open = false;
+        paletteTrigger.focus();
+      }
+    });
+
+    function cover(game) {
+      return '<span class="cover" data-quadrant="' + game.quadrant + '" aria-hidden="true"></span>';
+    }
+
+    function platform(game) {
+      return '<span class="platform" data-platform="' + game.platform + '">' + game.platform + '</span>';
+    }
+
+    function renderResults() {
+      const keyword = search.value.trim().toLowerCase();
+      const region = searchRegion.value;
+      const matches = games.filter(game =>
+        (region === "all" || lowestQuote(game.prices.history, region)) &&
+        [game.title, game.englishTitle, ...game.aliases].some(name => name.toLowerCase().includes(keyword))
+      );
+      clear.hidden = !search.value;
+      results.innerHTML = matches.length ? matches.map(game =>
+        '<button class="game-row" type="button" data-id="' + game.id + '" aria-current="' + (game.id === selection.id) + '">' +
+          cover(game) + '<span class="game-name"><strong>' + game.title + '</strong><span>' + game.englishTitle + '</span></span>' +
+          platform(game) + '<span class="chevron" aria-hidden="true"></span></button>'
+      ).join("") : '<p class="empty">没有匹配的游戏</p>';
+    }
+
+    function price(label, sample, appearance) {
+      const main = appearance === "price-main";
+      const assets = "asset/";
+      const heading = main
+        ? '<img class="price-wreath" src="' + assets + 'laurel_left.png" alt="">' + label +
+          '<img class="price-wreath" src="' + assets + 'laurel_right.png" alt="">'
+        : label;
+      const calendar = main ? '<img class="price-calendar" src="' + assets + 'calendar.png" alt="">' : '';
+      const offer = main
+        ? '<img class="price-offer-art" src="' + assets + 'offer.png" alt="福袋8折减80">'
+        : '<span class="price-offer">福袋8折减80</span>';
+      const flagFile = sample?.region === "hk" ? "hong_kong_flag.svg" : "japan_flag-trimmed.png";
+      const body = sample
+        ? '<div class="price-body"><div class="price-amount"><span class="price-value"><small>¥</small>' + sample.amount +
+          '</span><time class="price-date" datetime="' + sample.date.replaceAll(".", "-") + '">' + calendar +
+          sample.date + '</time></div><div class="purchase-info" aria-label="购买信息">' +
+          '<span class="purchase-info__item"><img class="purchase-info__icon" src="' + assets + flagFile +
+          '" alt="">' + regions[sample.region] +
+          '</span><span class="purchase-info__item"><img class="purchase-info__icon purchase-info__icon--pinduoduo" src="' +
+          assets + 'pinduoduo-glyph.png" alt="">拼多多</span>' + offer + '</div></div>'
+        : '<span class="price-empty">' + (detailRegion === "all" ? "暂无价格记录" : regions[detailRegion] + "暂无价格记录") + '</span>';
+      return '<div class="' + appearance + '">' +
+        '<strong class="price-label">' + heading + '</strong>' + body + '</div>';
+    }
+
+    function renderDetail() {
+      const { title, englishTitle, prices, description } = selection;
+      const pricesMarkup = price("历史史低", lowestQuote(prices.history, detailRegion), "price-main") +
+        '<div class="price-ranges">' + price("近7天最低", lowestQuote(prices.week, detailRegion), "price-range") +
+        price("近30天最低", lowestQuote(prices.month, detailRegion), "price-range") + '</div>';
+      detail.innerHTML =
+        '<header class="detail-header">' + cover(selection) +
+        '<div>' + platform(selection) + '<h2 tabindex="-1">' + title + '</h2><p>' + englishTitle + '</p></div></header>' +
+        '<div class="section-header"><h2 class="condition-badge"><img src="asset/disc_icon_256.png" alt="">全新未拆封</h2>' +
+        '<select class="region-select" id="detail-region" aria-label="报价地区">' +
+        regionOptions(detailRegion) + '</select></div>' +
+        pricesMarkup + '<section class="description"><h2>游戏简介</h2><p>' +
+        (description || "暂无游戏资料") + '</p></section>';
+    }
+
+    function selectGame(button) {
+      selection = games.find(game => game.id === button.dataset.id);
+      detailRegion = searchRegion.value;
+      for (const row of results.querySelectorAll("[data-id]")) {
+        row.setAttribute("aria-current", String(row === button));
+      }
+      renderDetail();
+      preview.dataset.view = "detail";
+      if (isMobile.matches) {
+        detail.querySelector("h2").focus({ preventScroll: true });
+        preview.scrollIntoView({ block: "start" });
+      }
+    }
+
+    search.addEventListener("input", renderResults);
+    searchRegion.addEventListener("change", renderResults);
+    detail.addEventListener("change", event => {
+      if (event.target.id !== "detail-region") return;
+      detailRegion = event.target.value;
+      renderDetail();
+      detail.querySelector("#detail-region").focus({ preventScroll: true });
+    });
+    clear.addEventListener("click", () => {
+      search.value = "";
+      renderResults();
+      search.focus();
+    });
+    for (const example of examples) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "example";
+      button.textContent = example;
+      button.addEventListener("click", () => {
+        search.value = example;
+        renderResults();
+      });
+      exampleList.append(button);
+    }
+    results.addEventListener("click", event => {
+      const button = event.target.closest("button[data-id]");
+      if (button) selectGame(button);
+    });
+    back.addEventListener("click", () => {
+      preview.dataset.view = "search";
+      results.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+      preview.scrollIntoView({ block: "start" });
+    });
+    toggle.addEventListener("change", () => preview.classList.toggle("hide-covers", !toggle.checked));
+    const heroSelect = document.getElementById("hero-select");
+    const hero = document.getElementById("home-hero");
+    heroSelect.addEventListener("change", () => {
+      hero.classList.toggle("hero--finished", heroSelect.value === "finished");
+      for (const image of hero.querySelectorAll("[data-hero]")) {
+        image.hidden = image.dataset.hero !== heroSelect.value;
+      }
+    });
+
+
+    renderResults();
+    renderDetail();
+  }, { once: true });
+</script>
+</html>

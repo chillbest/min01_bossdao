@@ -1,0 +1,66 @@
+<template name="price">
+  <view class="price-card {{card.id === 'history' ? 'price-main' : 'price-range'}}">
+    <block wx:if="{{card.id === 'history'}}">
+      <image class="history-background" src="/asset/front/history-background.jpg" mode="scaleToFill" aria-hidden="true" />
+      <view class="history-tint"></view>
+    </block>
+    <view class="price-label">
+      <image wx:if="{{card.id === 'history'}}" class="wreath" src="/asset/icon/laurel_left.png" mode="aspectFit" aria-hidden="true" />
+      <text style="position: relative; left: 0rpx; top: -4rpx">{{card.label}}</text>
+      <image wx:if="{{card.id === 'history'}}" class="wreath" src="/asset/icon/laurel_right.png" mode="aspectFit" aria-hidden="true" />
+    </view>
+    <view wx:if="{{card.quote}}" class="price-body">
+      <view class="price-amount">
+        <view class="price-value"><text class="currency">¥</text>{{card.quote.amount}}</view>
+        <view class="price-date">
+          <image wx:if="{{card.id === 'history'}}" class="calendar" src="/asset/icon/calendar.png" mode="aspectFit" aria-hidden="true" />
+          <text>{{card.quote.date}}</text>
+        </view>
+      </view>
+      <view class="purchase-info">
+        <view class="purchase-item"><image class="shop-icon" src="{{card.quote.flag}}" mode="scaleToFill" aria-hidden="true" />{{card.quote.regionName}}</view>
+        <view class="purchase-item"><image class="shop-icon pinduoduo" src="/asset/front/pinduoduo-glyph.png" mode="aspectFit" aria-hidden="true" />拼多多</view>
+        <image wx:if="{{card.id === 'history'}}" class="offer-art" src="/asset/front/offer.png" mode="widthFix"
+          aria-label="福袋8折减80" />
+        <text wx:else class="offer-label">福袋8折减80</text>
+      </view>
+    </view>
+    <view wx:else class="price-empty">{{card.emptyText}}</view>
+  </view>
+</template>
+
+<view class="page {{theme}}">
+  <view wx:if="{{status === 'loading'}}" class="notice">正在加载游戏详情…</view>
+  <view wx:elif="{{status === 'missing'}}" class="notice">未找到该游戏</view>
+  <view wx:elif="{{status === 'error'}}" class="notice">
+    <text>游戏详情暂时无法加载</text><button class="retry" bindtap="loadGame">重试</button>
+  </view>
+  <block wx:else>
+    <view class="detail-header">
+      <image wx:if="{{showCovers}}" class="cover" src="{{game.cover}}" mode="aspectFill" aria-hidden="true" />
+      <view class="detail-name">
+        <text class="platform {{game.platform === 'PS5' ? 'ps5' : ''}}">{{game.platform}}</text>
+        <view class="detail-title">{{game.title}}</view>
+        <view class="detail-subtitle">{{game.englishTitle}}</view>
+      </view>
+    </view>
+    <view class="section-header">
+      <view class="condition-badge">
+        <image class="disc" src="/asset/icon/disc_icon_256.png" mode="aspectFit" aria-hidden="true" />
+        <text>全新未拆封</text>
+      </view>
+      <picker range="{{regions}}" range-key="name" value="{{regionIndex}}" bindchange="changeRegion" aria-label="报价地区">
+        <view class="region-control">{{regions[regionIndex].name}}<view class="picker-arrow"></view></view>
+      </picker>
+    </view>
+    <template is="price" data="{{card: game.prices[0]}}" />
+    <view class="price-ranges">
+      <template is="price" data="{{card: game.prices[1]}}" />
+      <template is="price" data="{{card: game.prices[2]}}" />
+    </view>
+    <view class="description">
+      <view class="description-title">游戏简介</view>
+      <view class="description-text">{{game.description}}</view>
+    </view>
+  </block>
+</view>

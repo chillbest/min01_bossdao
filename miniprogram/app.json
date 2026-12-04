@@ -1,13 +1,13 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/example/index"
+    "pages/detail/index"
   ],
   "window": {
-    "backgroundColor": "#F6F6F6",
-    "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#F6F6F6",
-    "navigationBarTitleText": "云开发 QuickStart",
+    "backgroundColor": "#eff8ff",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#eff8ff",
+    "navigationBarTitleText": "",
     "navigationBarTextStyle": "black"
   },
   "sitemapLocation": "sitemap.json",

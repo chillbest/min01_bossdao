@@ -74,7 +74,13 @@
   "compileType": "miniprogram",
   "srcMiniprogramRoot": "miniprogram/",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      {"type": "folder", "value": "asset/hero"},
+      {"type": "folder", "value": "asset/images"},
+      {"type": "folder", "value": "images"},
+      {"type": "folder", "value": "pages/example"},
+      {"type": "folder", "value": "components/cloudTipModal"}
+    ],
     "include": []
   },
   "editorSetting": {
